@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>낙상 감지 알림 시스템</title>
+  <style>
+    body {
+      font-family: "맑은 고딕", system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      transition: background-color 0.2s ease;
+    }
+
+    body.fall-mode {
+      background-color: #b00020;
+    }
+
+    .container {
+      width: 520px;
+      max-width: 95vw;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+      padding: 24px 28px 20px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, width 0.2s ease;
+    }
+
+    body.fall-mode .container {
+      width: 720px;
+      max-width: 95vw;
+      transform: scale(1.03);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      text-align: center;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 10px;
+    }
+
+    .nickname-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .nickname-row span {
+      flex-shrink: 0;
+    }
+
+    .nickname-row input {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: 999px;
+      border: 1px solid #ccc;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .nickname-row button {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: none;
+      font-size: 12px;
+      cursor: pointer;
+      background: #1976d2;
+      color: white;
+      font-weight: 600;
+    }
+
+    .nickname-row button:hover {
+      background: #0d47a1;
+    }
+
+    .user-label {
+      font-size: 13px;
+      text-align: right;
+      margin-bottom: 8px;
+      color: #444;
+    }
+
+    .status-card {
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 12px;
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+
+    .status-normal {
+      background-color: #e7f7eb;
+      color: #137333;
+    }
+
+    .status-fall {
+      background-color: #ffebee;
+      color: #b00020;
+      animation: blink 0.8s ease-in-out infinite;
+      transform: scale(1.02);
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .status-title {
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    .status-text {
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    /* 키보드 힌트는 숨김 처리 */
+    .hint {
+      display: none !important;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    button.action-btn {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    button.action-btn:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    .btn-fall {
+      background: #d32f2f;
+      color: white;
+      box-shadow: 0 4px 10px rgba(211,47,47,0.35);
+    }
+
+    .btn-fall:hover {
+      background: #b71c1c;
+    }
+
+    .btn-reset {
+      background: #e0e0e0;
+      color: #333;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+    }
+
+    .btn-reset:hover {
+      background: #d5d5d5;
+    }
+
+    .btn-sms {
+      background: #ffca28;
+      color: #4e342e;
+      box-shadow: 0 4px 10px rgba(255,202,40,0.4);
+      font-size: 12px;
+    }
+
+    .btn-sms:hover {
+      background: #ffb300;
+    }
+
+    .log-title {
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 4px;
+      margin-top: 4px;
+    }
+
+    .log-box {
+      background: #fafafa;
+      border-radius: 10px;
+      padding: 10px;
+      height: 110px;
+      overflow-y: auto;
+      font-size: 11px;
+      border: 1px solid #e0e0e0;
+      white-space: pre-line;
+    }
+
+    .log-empty {
+      color: #999;
+      font-style: italic;
+    }
+
+    .graph-wrapper {
+      margin-top: 10px;
+      margin-bottom: 4px;
+    }
+
+    .graph-title {
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 4px;
+    }
+
+    canvas {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      background: #ffffff;
+    }
+
+    .footer {
+      text-align: right;
+      font-size: 11px;
+      color: #999;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>낙상 감지 알림 시스템</h1>
+    <div class="subtitle">센서 연결 전, UI 동작을 확인하기 위한 화면입니다.</div>
+
+    <!-- 닉네임 입력 -->
+    <div class="nickname-row">
+      <span>닉네임</span>
+      <input id="nicknameInput" type="text" placeholder="예: 다은" />
+      <button onclick="setNickname()">설정</button>
+    </div>
+
+    <div id="userLabel" class="user-label">사용자: (미설정)</div>
+
+    <!-- 상태 카드 -->
+    <div id="statusCard" class="status-card status-normal">
+      <div class="status-title">현재 상태</div>
+      <div id="statusText" class="status-text">정상</div>
+    </div>
+
+    <!-- 버튼 -->
+    <div class="btn-row">
+      <button class="action-btn btn-fall" onclick="triggerFall()">낙상 발생</button>
+      <button class="action-btn btn-reset" onclick="resetStatus()">상태 초기화</button>
+    </div>
+
+    <div class="btn-row">
+      <button class="action-btn btn-sms" onclick="sendSmsSim()">보호자에게 문자 발송</button>
+    </div>
+
+    <!-- 그래프 -->
+    <div class="graph-wrapper">
+      <div class="graph-title">실시간 센서 그래프</div>
+      <canvas id="graphCanvas" width="460" height="120"></canvas>
+    </div>
+
+    <!-- 로그 -->
+    <div class="log-title">이벤트 로그</div>
+    <div id="logBox" class="log-box">
+      <span class="log-empty">아직 기록된 이벤트가 없습니다.</span>
+    </div>
+
+    <div class="footer">PBL2 · 낙상 감지 시스템 · Demo</div>
+  </div>
+
+  <script>
+    /* ---------------------------
+       상태 관련 변수
+    --------------------------- */
+    let isFall = false;
+    let nickname = "(미설정)";
+
+    const statusCard = document.getElementById("statusCard");
+    const statusText = document.getElementById("statusText");
+    const logBox = document.getElementById("logBox");
+    const userLabel = document.getElementById("userLabel");
+    const nicknameInput = document.getElementById("nicknameInput");
+
+    /* ---------------------------
+       경고음
+    --------------------------- */
+    let audioContext = null;
+
+    function initAudio() {
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    function playBeep() {
+      if (!audioContext) return;
+
+      const duration = 0.4;
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+
+      oscillator.type = "square";
+      oscillator.frequency.setValueAtTime(900, audioContext.currentTime);
+      gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+
+      oscillator.start();
+      oscillator.stop(audioContext.currentTime + duration);
+    }
+
+    /* ---------------------------
+       시간 문자열
+    --------------------------- */
+    function getTimeString() {
+      const now = new Date();
+      return now.toLocaleString();
+    }
+
+    /* ---------------------------
+       로그 추가
+    --------------------------- */
+    function appendLog(msg) {
+      const line = `[${getTimeString()}] ${msg}\n`;
+
+      if (logBox.querySelector(".log-empty")) {
+        logBox.innerHTML = "";
+      }
+
+      logBox.textContent = line + logBox.textContent;
+    }
+
+    /* ---------------------------
+       닉네임
+    --------------------------- */
+    function setNickname() {
+      const val = nicknameInput.value.trim();
+      nickname = val !== "" ? val : "(미설정)";
+      userLabel.textContent = `사용자: ${nickname} 님`;
+      appendLog(`닉네임 설정: ${nickname}`);
+    }
+
+    /* ---------------------------
+       낙상 감지
+    --------------------------- */
+    function triggerFall() {
+      initAudio();
+      isFall = true;
+      document.body.classList.add("fall-mode");
+
+      statusCard.classList.remove("status-normal");
+      statusCard.classList.add("status-fall");
+      statusText.textContent = "⚠ 낙상 감지!";
+
+      appendLog("낙상 감지");
+      appendLog("보호자에게 문자 전송이 되었습니다.");
+      playBeep();
+    }
+
+    /* ---------------------------
+       상태 초기화
+    --------------------------- */
+    function resetStatus() {
+      isFall = false;
+      document.body.classList.remove("fall-mode");
+
+      statusCard.classList.remove("status-fall");
+      statusCard.classList.add("status-normal");
+      statusText.textContent = "정상";
+
+      appendLog("정상 상태로 초기화");
+    }
+
+    /* ---------------------------
+       문자 전송 (버튼으로 한 번 더 전송)
+    --------------------------- */
+    function sendSmsSim() {
+      if (!isFall) {
+        alert("낙상이 감지된 상태가 아닙니다!");
+        appendLog("문자 전송 시도: 낙상 상태가 아님");
+        return;
+      }
+
+      const nameText = nickname === "(미설정)" ? "사용자" : nickname;
+      alert(`'${nameText}' 님의 보호자에게\n낙상 알림 문자를 전송했습니다.`);
+      appendLog("사용자 요청으로 보호자에게 문자 전송이 되었습니다.");
+    }
+
+    /* ---------------------------
+       키보드 ← = 정상 / → = 낙상
+    --------------------------- */
+    document.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft") resetStatus();
+      if (e.key === "ArrowRight") triggerFall();
+    });
+
+    /* ---------------------------
+       실시간 그래프
+    --------------------------- */
+    const canvas = document.getElementById("graphCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const maxPoints = 150;
+    let data = new Array(maxPoints).fill(H / 2);
+
+    function addDataPoint() {
+      let last = data[data.length - 1];
+      let next;
+
+      if (!isFall) {
+        next = last + (Math.random() * 10 - 5);
+      } else {
+        if (Math.random() < 0.2) {
+          next = H * (0.2 + Math.random() * 0.6);
+        } else {
+          next = last + (Math.random() * 20 - 10);
+        }
+      }
+
+      if (next < 5) next = 5;
+      if (next > H - 5) next = H - 5;
+
+      data.push(next);
+      if (data.length > maxPoints) data.shift();
+    }
+
+    function drawGraph() {
+      ctx.clearRect(0, 0, W, H);
+
+      ctx.strokeStyle = "#eee";
+      ctx.lineWidth = 1;
+
+      for (let i = 1; i < 4; i++) {
+        let y = (H / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = isFall ? "#d32f2f" : "#1976d2";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+
+      let step = W / (maxPoints - 1);
+
+      data.forEach((val, i) => {
+        let x = i * step;
+        if (i === 0) ctx.moveTo(x, val);
+        else ctx.lineTo(x, val);
+      });
+
+      ctx.stroke();
+    }
+
+    function loop() {
+      addDataPoint();
+      drawGraph();
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
